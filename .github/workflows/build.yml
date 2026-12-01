@@ -33,7 +33,7 @@
 #     ANDROID_PLAY_SERVICE_JSON_BASE64  base64 of fastlane service account JSON
 #
 # Layout:
-#   build_scripts/app/builder.py#build_core expects XTLS/libXray as a sibling
+#   build_scripts/app/builder.py#build_core expects libXray (LIBXRAY_REPOSITORY) as a sibling
 #   of this repo. Every platform build job checks out this repo to `OneXray/`
 #   and libXray to `libXray/` at the workspace root.
 #   The standard libXray build provides the native library and the Windows/Linux
@@ -68,7 +68,10 @@ concurrency:
 
 env:
   NDK_VERSION: r30
-  LIBXRAY_REF: main
+  # libXray source: the KuwaLee fork builds with the KuwaLee Xray-core
+  # (ShadowQUIC). Use XTLS/libXray and main for the upstream core.
+  LIBXRAY_REPOSITORY: KuwaLee/libXray
+  LIBXRAY_REF: shadowquic
   BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
@@ -84,7 +87,7 @@ jobs:
       - uses: actions/checkout@v7
         id: libxray
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ env.LIBXRAY_REF }}
           path: libXray
 
@@ -129,7 +132,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ needs.release_metadata.outputs.libxray_sha }}
           path: libXray
 
@@ -202,7 +205,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ needs.release_metadata.outputs.libxray_sha }}
           path: libXray
 
@@ -279,7 +282,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ needs.release_metadata.outputs.libxray_sha }}
           path: libXray
 
@@ -352,7 +355,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ needs.release_metadata.outputs.libxray_sha }}
           path: libXray
 
@@ -477,7 +480,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ needs.release_metadata.outputs.libxray_sha }}
           path: libXray
 
@@ -621,7 +624,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: XTLS/libXray
+          repository: ${{ env.LIBXRAY_REPOSITORY }}
           ref: ${{ needs.release_metadata.outputs.libxray_sha }}
           path: libXray
 
