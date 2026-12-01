@@ -101,6 +101,35 @@ class BuilderTest(unittest.TestCase):
                     )
                 self.assertEqual(self.pubspec.read_bytes(), self.original)
 
+    def test_android_apk_only_skips_play_and_outputs_universal_apk(self):
+        def native_build(builder):
+            header = self.root / "c/include/libXray.h"
+            header.parent.mkdir(parents=True, exist_ok=True)
+            header.write_text("fresh native header")
+
+        commands = []
+
+        def command(args, **kwargs):
+            commands.append(args)
+            if "apk" in args and "build" in args:
+                apk = self.root / "build/app/outputs/flutter-apk/app-release.apk"
+                apk.parent.mkdir(parents=True, exist_ok=True)
+                apk.write_bytes(b"release apk")
+
+        with (
+            mock.patch.dict(os.environ, {"ONEXRAY_ANDROID_APK_ONLY": "1"}),
+            mock.patch.object(Builder, "build_core", native_build),
+            mock.patch("app.flutter.run_command", side_effect=command),
+            mock.patch("app.android.run_command", side_effect=command),
+        ):
+            build("OneXray", "android", str(self.root / "build_scripts"))
+        self.assertFalse(any(args[0] == "fastlane" for args in commands))
+        self.assertFalse(any("appbundle" in args for args in commands))
+        output = self.workspace / "output"
+        self.assertEqual({path.name for path in output.iterdir()}, {"OneXray-android-universal.apk"})
+        self.assertEqual((output / "OneXray-android-universal.apk").read_bytes(), b"release apk")
+        self.assertEqual(self.pubspec.read_bytes(), self.original)
+
     def test_core_build_copies_native_library_binary_and_complete_geodata(self):
         for system in ("windows", "linux", "macos"):
             with self.subTest(system=system):

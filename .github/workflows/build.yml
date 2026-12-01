@@ -348,6 +348,10 @@ jobs:
     defaults:
       run:
         working-directory: OneXray
+    env:
+      # KuwaLee fork: build a sideloadable APK instead of publishing to Google
+      # Play. Unset it to restore the upstream Play flow (needs the Play secret).
+      ONEXRAY_ANDROID_APK_ONLY: "1"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -402,6 +406,7 @@ jobs:
           add-to-path: true
 
       - name: Restore Play Store service account
+        if: env.ONEXRAY_ANDROID_APK_ONLY != '1'
         env:
           PLAY_SA_B64: ${{ secrets.ANDROID_PLAY_SERVICE_JSON_BASE64 }}
         run: echo "$PLAY_SA_B64" | base64 -d > android/fastlane/playservice.json
@@ -413,6 +418,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; the APK is signed with the debug key"
+            exit 0
+          fi
           mkdir -p android/keystore
           echo "$KEYSTORE_B64" | base64 -d > android/keystore/upload.jks
           cat > android/keystore/keystore.properties <<EOF
@@ -423,6 +432,7 @@ jobs:
           EOF
 
       - name: Install fastlane
+        if: env.ONEXRAY_ANDROID_APK_ONLY != '1'
         run: sudo gem install fastlane --no-document
 
       - name: Build & upload
